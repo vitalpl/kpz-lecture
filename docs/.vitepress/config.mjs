@@ -4,11 +4,11 @@ export default defineConfig({
   lang: 'uk-UA',
   title: 'КПЗ · ОК 24',
   description: 'Вебконспект курсу «Конструювання програмного забезпечення» (Самбірський фаховий коледж економіки та ІТ)',
-  base: '/kpz/',
+  base: '/kpz-lecture/',
   lastUpdated: true,
 
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/kpz/logo.svg' }]
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/kpz-lecture/logo.svg' }]
   ],
 
   themeConfig: {
@@ -262,7 +262,7 @@ export default defineConfig({
     darkModeSwitchTitle: 'Темна тема',
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/vitalpl/kpz' }
+      { icon: 'github', link: 'https://github.com/vitalpl/kpz-lecture' }
     ],
 
     footer: {
