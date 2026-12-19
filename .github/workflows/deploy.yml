@@ -39,8 +39,60 @@ jobs:
             npm install
           fi
 
+      - name: Install document export tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc
+          npx playwright install --with-deps chromium
+
+      - name: Generate Word documents
+        run: python3 scripts/export_docx.py
+
       - name: Build with VitePress
         run: npm run docs:build
+
+      - name: Generate PDF documents
+        run: |
+          set -euo pipefail
+          setsid npx vitepress preview docs --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/vitepress-preview.log" 2>&1 &
+          server_pid=$!
+          trap 'kill -- -"$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in {1..60}; do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:4173/kpz-lecture/; then
+              ready=true
+              break
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then
+            cat "$RUNNER_TEMP/vitepress-preview.log"
+            exit 1
+          fi
+          node scripts/export_pdf.mjs
+          exports_dir=docs/.vitepress/dist/exports
+          if [ ! -d "$exports_dir" ]; then
+            echo "Missing export directory: $exports_dir"
+            exit 1
+          fi
+          count=0
+          while IFS= read -r -d '' pdf; do
+            size=$(stat -c %s "$pdf")
+            printf '%s (%s bytes)\n' "$pdf" "$size"
+            if [ "$size" -lt 1024 ]; then
+              echo "PDF is smaller than 1 KB: $pdf"
+              exit 1
+            fi
+            count=$((count + 1))
+          done < <(find "$exports_dir" -type f -name '*.pdf' -print0 | sort -z)
+          echo "Generated PDF count: $count"
+          if [ "$count" -eq 0 ]; then
+            echo "No PDF files generated"
+            exit 1
+          fi
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

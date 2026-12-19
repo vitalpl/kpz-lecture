@@ -8,7 +8,7 @@ export default defineConfig({
   lastUpdated: true,
 
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/kpz/logo.svg' }]
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/kpz-lecture/logo.svg' }]
   ],
 
   themeConfig: {

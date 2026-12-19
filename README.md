@@ -24,6 +24,21 @@ npm run docs:dev
 
 3. Відкрийте локальну адресу з термінала (зазвичай `http://localhost:5173/kpz/`).
 
+## Експорт документів
+
+GitHub Actions генерує Word і PDF для всіх сторінок контенту (крім головної) перед публікацією. Кнопки на сторінках завантажують готові файли; окремо доступний друк сторінки.
+
+Для локальної генерації встановіть Pandoc і Python, а потім виконайте:
+
+```bash
+npm install
+npx playwright install chromium
+python scripts/export_docx.py
+npm run docs:build
+```
+
+Запустіть `npm run docs:preview -- --host 127.0.0.1 --port 4173 --strictPort` в окремому терміналі та після запуску сервера виконайте `node scripts/export_pdf.mjs`. Word-файли створюються в `docs/public/exports/`, а готові Word і PDF — у `docs/.vitepress/dist/exports/`. Після завершення зупиніть сервер попереднього перегляду.
+
 ## Публікація на GitHub Pages (одноразове налаштування)
 
 1. Створіть новий публічний репозиторій на GitHub, наприклад **`kpz`** (тоді сайт працюватиме за адресою `https://vitalpl.github.io/kpz/`).
