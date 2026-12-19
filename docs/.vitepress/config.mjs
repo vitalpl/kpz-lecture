@@ -4,7 +4,7 @@ export default defineConfig({
   lang: 'uk-UA',
   title: 'КПЗ · ОК 24',
   description: 'Вебконспект курсу «Конструювання програмного забезпечення» (Самбірський фаховий коледж економіки та ІТ)',
-  base: '/kpz/',
+  base: '/kpz-lecture/',
   lastUpdated: true,
 
   head: [
