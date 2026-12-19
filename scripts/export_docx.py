@@ -6,12 +6,61 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 EXPORTS = DOCS / "public" / "exports"
 EXCLUDED_DIRS = {".vitepress", "node_modules", "public", "dist"}
+
+
+def render_mermaid_blocks(text: str, temp_dir: Path, puppeteer_config: Path | None = None) -> str:
+    lines = text.splitlines(keepends=True)
+    result = []
+    mmdc = shutil.which("mmdc")
+    index = 0
+    diagram = 0
+    while index < len(lines):
+        opening = re.match(r"^ {0,3}(`{3,}|~{3,})([^\r\n]*)", lines[index])
+        if not opening:
+            result.append(lines[index])
+            index += 1
+            continue
+        marker, info = opening.groups()
+        closing = re.compile(rf"^ {{0,3}}{re.escape(marker[0])}{{{len(marker)},}}[ \t]*(?:\r?\n)?$")
+        end = index + 1
+        while end < len(lines) and not closing.match(lines[end]):
+            end += 1
+        if end == len(lines):
+            result.extend(lines[index:])
+            break
+        block = "".join(lines[index:end + 1])
+        if marker[0] != "`" or info.strip() != "mermaid":
+            result.append(block)
+        elif not mmdc:
+            print("Warning: mmdc not found; Mermaid diagram kept as code.", file=sys.stderr)
+            result.append(block)
+        else:
+            diagram += 1
+            source = temp_dir / f"mermaid-{diagram}.mmd"
+            image = temp_dir / f"mermaid-{diagram}.png"
+            source.write_text("".join(lines[index + 1:end]), encoding="utf-8")
+            command = [mmdc, "-i", str(source), "-o", str(image), "-b", "white", "-t", "neutral", "-s", "2"]
+            if puppeteer_config is not None:
+                command.extend(["-p", str(puppeteer_config)])
+            try:
+                subprocess.run(command, check=True, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+                if not image.is_file() or image.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+                    raise ValueError("mmdc did not produce a valid PNG")
+            except (OSError, subprocess.SubprocessError, ValueError) as error:
+                detail = error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error)
+                print(f"Warning: Mermaid diagram could not be rendered; kept as code: {detail}", file=sys.stderr)
+                result.append(block)
+            else:
+                result.append(f"![Діаграма](<{image.as_posix()}>)\n")
+        index = end + 1
+    return "".join(result)
 
 
 def content_pages(docs: Path) -> list[Path]:
@@ -65,6 +114,7 @@ def pandoc_markdown(text: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export VitePress pages to Word.")
     parser.add_argument("--list-json", action="store_true", help="Print export paths without extensions.")
+    parser.add_argument("--puppeteer-config", type=Path, help="Path to a Puppeteer launch configuration JSON file.")
     args = parser.parse_args()
     pages = content_pages(DOCS)
     if not pages:
@@ -75,23 +125,39 @@ def main() -> None:
     if not shutil.which("pandoc"):
         sys.exit("Pandoc is required to generate DOCX files; install it and add it to PATH.")
 
-    for relative in pages:
-        source = DOCS / relative
-        target = (EXPORTS / relative).with_suffix(".docx")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(
-            [
-                "pandoc",
-                "--from=markdown",
-                "--to=docx",
-                f"--resource-path={os.pathsep.join(map(str, (source.parent, DOCS, DOCS / 'public')))}",
-                f"--output={target}",
-            ],
-            input=pandoc_markdown(source.read_text(encoding="utf-8-sig")),
-            encoding="utf-8",
-            check=True,
-        )
-        print(f"Exported {relative} -> {target.relative_to(ROOT)}", flush=True)
+    with tempfile.TemporaryDirectory(prefix="kpz-mermaid-") as temp:
+        temp_dir = Path(temp)
+        puppeteer_config = args.puppeteer_config
+        if puppeteer_config is None:
+            options = {}
+            if sys.platform.startswith("linux"):
+                options["args"] = ["--no-sandbox", "--disable-setuid-sandbox"]
+            browser = os.environ.get("PUPPETEER_EXECUTABLE_PATH")
+            if browser:
+                options["executablePath"] = browser
+            if options:
+                puppeteer_config = temp_dir / "puppeteer.json"
+                puppeteer_config.write_text(json.dumps(options), encoding="utf-8")
+
+        for relative in pages:
+            source = DOCS / relative
+            target = (EXPORTS / relative).with_suffix(".docx")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=temp_dir) as diagrams:
+                markdown = render_mermaid_blocks(source.read_text(encoding="utf-8-sig"), Path(diagrams), puppeteer_config)
+                subprocess.run(
+                    [
+                        "pandoc",
+                        "--from=markdown",
+                        "--to=docx",
+                        f"--resource-path={os.pathsep.join(map(str, (source.parent, DOCS, DOCS / 'public')))}",
+                        f"--output={target}",
+                    ],
+                    input=pandoc_markdown(markdown),
+                    encoding="utf-8",
+                    check=True,
+                )
+            print(f"Exported {relative} -> {target.relative_to(ROOT)}", flush=True)
 
 
 if __name__ == "__main__":

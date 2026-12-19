@@ -1,11 +1,18 @@
 import { defineConfig } from 'vitepress'
+import { withMermaid } from 'vitepress-plugin-mermaid'
 
-export default defineConfig({
+export default withMermaid(defineConfig({
   lang: 'uk-UA',
   title: 'КПЗ · ОК 24',
   description: 'Вебконспект курсу «Конструювання програмного забезпечення» (Самбірський фаховий коледж економіки та ІТ)',
   base: '/kpz-lecture/',
   lastUpdated: true,
+
+  vite: {
+    optimizeDeps: {
+      include: ['fastdom', 'fastdom/extensions/fastdom-promised.js']
+    }
+  },
 
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/kpz-lecture/logo.svg' }]
@@ -270,4 +277,4 @@ export default defineConfig({
       copyright: 'Викладач: Віталій Плекан · 2026–2027 н.р.'
     }
   }
-})
+}))

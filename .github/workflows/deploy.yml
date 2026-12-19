@@ -42,11 +42,20 @@ jobs:
       - name: Install document export tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y pandoc
+          sudo apt-get install -y pandoc fonts-dejavu-core fonts-liberation
           npx playwright install --with-deps chromium
 
+      - name: Install Mermaid CLI
+        run: npm install -g @mermaid-js/mermaid-cli@11.17.1 puppeteer@24.43.1
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+
       - name: Generate Word documents
-        run: python3 scripts/export_docx.py
+        run: |
+          browser_path="$(node -p "require('playwright').chromium.executablePath()")"
+          test -x "$browser_path"
+          export PUPPETEER_EXECUTABLE_PATH="$browser_path"
+          python3 scripts/export_docx.py
 
       - name: Build with VitePress
         run: npm run docs:build
