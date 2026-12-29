@@ -1,4 +1,4 @@
-# Лабораторна робота №1. Робота з вимогами: User Stories, Acceptance Criteria та Spec-Driven Development
+# Практичне заняття №1. Робота з вимогами: User Stories, Acceptance Criteria та Spec-Driven Development
 
 ::: info Паспорт роботи
 - **Семестр:** 7 · **Розділ 1. Організація процесу, вимоги та специфікації в конструюванні ПЗ**
