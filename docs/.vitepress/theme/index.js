@@ -6,7 +6,6 @@ import './custom.css'
 export default {
   extends: DefaultTheme,
   Layout: () => h(DefaultTheme.Layout, null, {
-    'aside-outline-after': () => h(PrintButton),
-    'doc-before': () => h(PrintButton, { class: 'print-button-mobile' })
+    'doc-before': () => h(PrintButton)
   })
 }
